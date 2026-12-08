@@ -32,7 +32,7 @@ public class UrlControlador {
 
     @Operation(
             summary = "Obtener todas las URLs",
-            description = "Obtiene las URLs acortadas del usuario autenticado. Acepta page, size y sort (por ejemplo sort=slug,desc)."
+            description = "Obtiene las URLs acortadas del usuario autenticado. Acepta page, size y sort (por ejemplo sort=slug,desc). Si no se envía sort, el orden por defecto es id,desc (la URL creada más recientemente aparece primero)."
     )
     @ApiResponses({
             @ApiResponse(
