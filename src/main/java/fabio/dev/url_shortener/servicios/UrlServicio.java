@@ -73,7 +73,14 @@ public class UrlServicio {
 
         Usuario usuario = usuarioServicio.comprobarUsuario(email);
 
-        Slice<Url> urls = urlRepositorio.findAllByUsuario_Id(usuario.getId(), pageable);
+        Sort ordenPorDefecto = Sort.by(Sort.Direction.DESC, "id");
+        Pageable paginacion = pageable.getSort().isSorted()
+                ? pageable
+                : pageable.isPaged()
+                        ? PageRequest.of(pageable.getPageNumber(), pageable.getPageSize(), ordenPorDefecto)
+                        : Pageable.unpaged(ordenPorDefecto);
+
+        Slice<Url> urls = urlRepositorio.findAllByUsuario_Id(usuario.getId(), paginacion);
 
         ArrayList<UrlRespuesta> urlsList = new ArrayList<>();
 

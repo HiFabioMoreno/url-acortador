@@ -132,6 +132,23 @@ public class UrlControladorIntegracionTests {
     }
 
     @Test
+    @DisplayName("GET /acortador/ - sin sort debe mostrar primero la URL creada mas recientemente")
+    void listarUrls_debeOrdenarPorIdDescendentePorDefecto() throws Exception {
+
+        crearUrl("primera", "https://uno.com");
+        crearUrl("segunda", "https://dos.com");
+        crearUrl("tercera", "https://tres.com");
+
+        mockMvc.perform(get("/acortador/")
+                        .with(usuario(USER_EMAIL)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$[0].slug").value("tercera"))
+                .andExpect(jsonPath("$[1].slug").value("segunda"))
+                .andExpect(jsonPath("$[2].slug").value("primera"));
+    }
+
+    @Test
     @DisplayName("GET /acortador/ - debe ordenar las URLs de forma ascendente y descendente")
     void listarUrls_debeOrdenarAscendenteYDescendentemente() throws Exception {
 
