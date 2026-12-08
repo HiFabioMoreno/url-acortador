@@ -124,6 +124,28 @@ class UrlServicioTests {
 	}
 
 	@Test
+	@DisplayName("Deberia ordenar por id DESC por defecto cuando no se envia sort")
+	public void deberiaListarUrlsEnOrdenDescendentePorIdPorDefecto() {
+
+		Pageable pageable = PageRequest.of(0, 10);
+
+		when(usuarioServicio.comprobarUsuario(EMAIL)).thenReturn(usuario);
+		when(urlRepositorio.findAllByUsuario_Id(eq(usuario.getId()), any(Pageable.class)))
+				.thenReturn(new SliceImpl<>(List.of(url)));
+
+		urlServicio.ListarUrls(EMAIL, pageable);
+
+		ArgumentCaptor<Pageable> pageableCaptor = ArgumentCaptor.forClass(Pageable.class);
+		verify(urlRepositorio).findAllByUsuario_Id(eq(usuario.getId()), pageableCaptor.capture());
+		Pageable paginacion = pageableCaptor.getValue();
+		assertEquals(0, paginacion.getPageNumber());
+		assertEquals(10, paginacion.getPageSize());
+		assertEquals(Sort.Direction.DESC, paginacion.getSort().getOrderFor("id").getDirection());
+		assertNull(paginacion.getSort().getOrderFor("titulo"));
+
+	}
+
+	@Test
 	@DisplayName("Deberia propagar el orden descendente al repositorio")
 	public void deberiaListarUrlsEnOrdenDescendente() {
 
