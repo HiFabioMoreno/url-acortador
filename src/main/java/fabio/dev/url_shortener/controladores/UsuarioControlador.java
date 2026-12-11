@@ -2,13 +2,21 @@ package fabio.dev.url_shortener.controladores;
 
 import fabio.dev.url_shortener.dtos.UsuarioRespuesta;
 import fabio.dev.url_shortener.servicios.UsuarioServicio;
+import jakarta.validation.constraints.Positive;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.validation.annotation.Validated;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
+@Validated
 public class UsuarioControlador {
 
-    private UsuarioServicio usuarioServicio;
+    private final UsuarioServicio usuarioServicio;
 
     public UsuarioControlador(UsuarioServicio usuarioServicio) {
         this.usuarioServicio = usuarioServicio;
@@ -17,6 +25,13 @@ public class UsuarioControlador {
     @PostMapping("/registro/")
     public UsuarioRespuesta crearUsuario(String email, String password) {
         return this.usuarioServicio.registrarUsuario(email, password);
+    }
+
+    @DeleteMapping("/usuarios/{id}/")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<Void> eliminarUsuario(@PathVariable @Positive Long id, Authentication authentication) {
+        usuarioServicio.eliminarUsuario(id, authentication.getName());
+        return ResponseEntity.noContent().build();
     }
 
 }

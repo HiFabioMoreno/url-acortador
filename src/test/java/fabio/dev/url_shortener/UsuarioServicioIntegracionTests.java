@@ -2,6 +2,7 @@ package fabio.dev.url_shortener;
 
 import fabio.dev.url_shortener.dtos.UsuarioRespuesta;
 import fabio.dev.url_shortener.modelos.Usuario;
+import fabio.dev.url_shortener.repositorios.UrlRepositorio;
 import fabio.dev.url_shortener.repositorios.UsuarioRepositorio;
 import fabio.dev.url_shortener.servicios.UsuarioServicio;
 import jakarta.transaction.Transactional;
@@ -33,6 +34,9 @@ class UsuarioServicioIntegracionTests {
 
     @Autowired
     private UsuarioRepositorio usuarioRepositorio;
+
+    @Autowired
+    private UrlRepositorio urlRepositorio;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
@@ -74,4 +78,41 @@ class UsuarioServicioIntegracionTests {
                 .count());
     }
 
+    @Test
+    @DisplayName("Eliminar usuario propio elimina tambien sus URLs")
+    void eliminarUsuarioPropio_deberiaEliminarUrlsAsociadas() {
+
+        String email = "con-urls@test.com";
+        Usuario usuario = new Usuario();
+        usuario.setEmail(email);
+        usuario.setPassword(passwordEncoder.encode("Test1234!"));
+        usuario.setRole("ROLE_USER");
+        usuario.setEnabled(true);
+        usuario = usuarioRepositorio.saveAndFlush(usuario);
+
+        fabio.dev.url_shortener.modelos.Url url1 = new fabio.dev.url_shortener.modelos.Url();
+        url1.setOriginalUrl("https://uno.com");
+        url1.setSlug("uno111");
+        url1.setUsuario(usuario);
+        url1.setFechaRegistro(fabio.dev.url_shortener.modelos.Url.GenerarTimestamp());
+        url1.setFechaModificacion(fabio.dev.url_shortener.modelos.Url.GenerarTimestamp());
+        url1.setClicks(0L);
+
+        fabio.dev.url_shortener.modelos.Url url2 = new fabio.dev.url_shortener.modelos.Url();
+        url2.setOriginalUrl("https://dos.com");
+        url2.setSlug("dos222");
+        url2.setUsuario(usuario);
+        url2.setFechaRegistro(fabio.dev.url_shortener.modelos.Url.GenerarTimestamp());
+        url2.setFechaModificacion(fabio.dev.url_shortener.modelos.Url.GenerarTimestamp());
+        url2.setClicks(0L);
+
+        urlRepositorio.saveAndFlush(url1);
+        urlRepositorio.saveAndFlush(url2);
+
+        Long usuarioId = usuario.getId();
+        usuarioServicio.eliminarUsuario(usuarioId, email);
+
+        assertFalse(usuarioRepositorio.existsById(usuarioId));
+        assertTrue(urlRepositorio.findAll().stream().noneMatch(u -> u.getUsuario().getId().equals(usuarioId)));
+    }
 }

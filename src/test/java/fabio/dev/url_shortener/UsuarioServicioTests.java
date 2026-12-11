@@ -2,16 +2,21 @@ package fabio.dev.url_shortener;
 
 import fabio.dev.url_shortener.dtos.UsuarioRespuesta;
 import fabio.dev.url_shortener.modelos.Usuario;
+import fabio.dev.url_shortener.repositorios.UrlRepositorio;
 import fabio.dev.url_shortener.repositorios.UsuarioRepositorio;
 import fabio.dev.url_shortener.servicios.UsuarioServicio;
+import jakarta.persistence.EntityNotFoundException;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
+
+import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -26,6 +31,9 @@ class UsuarioServicioTests {
 
     @Mock
     private UsuarioRepositorio usuarioRepositorio;
+
+    @Mock
+    private UrlRepositorio urlRepositorio;
 
     @Mock
     private PasswordEncoder passwordEncoder;
@@ -79,4 +87,37 @@ class UsuarioServicioTests {
         verifyNoInteractions(passwordEncoder);
     }
 
+
+    @Test
+    @DisplayName("Deberia eliminar el usuario propio y sus urls asociadas")
+    void deberiaEliminarUsuarioPropioYSusUrls() {
+
+        Usuario usuario = new Usuario();
+        usuario.setId(1L);
+        usuario.setEmail(EMAIL);
+        when(usuarioRepositorio.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
+
+        usuarioServicio.eliminarUsuario(1L, EMAIL);
+
+        InOrder orden = inOrder(urlRepositorio, usuarioRepositorio);
+        orden.verify(urlRepositorio).deleteByUsuario_Id(1L);
+        orden.verify(usuarioRepositorio).deleteById(1L);
+    }
+
+    @Test
+    @DisplayName("No deberia permitir eliminar una cuenta que no pertenece al usuario autenticado")
+    void noDeberiaEliminarUsuarioDeOtroUsuario() {
+
+        Usuario usuario = new Usuario();
+        usuario.setId(1L);
+        usuario.setEmail(EMAIL);
+        when(usuarioRepositorio.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
+
+        EntityNotFoundException error = assertThrows(EntityNotFoundException.class,
+                () -> usuarioServicio.eliminarUsuario(2L, EMAIL));
+
+        assertEquals("Usuario no encontrado", error.getMessage());
+        verify(urlRepositorio, never()).deleteByUsuario_Id(anyLong());
+        verify(usuarioRepositorio, never()).deleteById(anyLong());
+    }
 }

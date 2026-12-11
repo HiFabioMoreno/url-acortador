@@ -1,5 +1,6 @@
 package fabio.dev.url_shortener;
 
+import fabio.dev.url_shortener.repositorios.UrlRepositorio;
 import fabio.dev.url_shortener.repositorios.UsuarioRepositorio;
 import jakarta.transaction.Transactional;
 import org.junit.jupiter.api.DisplayName;
@@ -39,6 +40,9 @@ class UsuarioControladorIntegracionTests {
     private UsuarioRepositorio usuarioRepositorio;
 
     @Autowired
+    private UrlRepositorio urlRepositorio;
+
+    @Autowired
     private PasswordEncoder passwordEncoder;
 
     @Test
@@ -61,4 +65,59 @@ class UsuarioControladorIntegracionTests {
         assertTrue(passwordEncoder.matches(password, guardado.getPassword()));
     }
 
+    @Test
+    @DisplayName("DELETE /usuarios/{id}/ elimina al usuario autenticado y sus URLs")
+    void eliminarUsuario_autenticado_deberiaEliminarUsuarioYSusUrls() throws Exception {
+
+        String email = "borrar@test.com";
+        var usuario = new fabio.dev.url_shortener.modelos.Usuario();
+        usuario.setEmail(email);
+        usuario.setPassword(passwordEncoder.encode("Test1234!"));
+        usuario.setRole("ROLE_USER");
+        usuario.setEnabled(true);
+        usuario = usuarioRepositorio.save(usuario);
+
+        fabio.dev.url_shortener.modelos.Url url = new fabio.dev.url_shortener.modelos.Url();
+        url.setOriginalUrl("https://ejemplo.com");
+        url.setSlug("slug123");
+        url.setUsuario(usuario);
+        url.setFechaRegistro(fabio.dev.url_shortener.modelos.Url.GenerarTimestamp());
+        url.setFechaModificacion(fabio.dev.url_shortener.modelos.Url.GenerarTimestamp());
+        url.setClicks(0L);
+        urlRepositorio.saveAndFlush(url);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/usuarios/" + usuario.getId() + "/")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(email).roles("USER"))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
+                .andExpect(status().isNoContent());
+
+        assertTrue(usuarioRepositorio.findById(usuario.getId()).isEmpty());
+        assertTrue(urlRepositorio.findAll().isEmpty());
+    }
+
+    @Test
+    @DisplayName("DELETE /usuarios/{id}/ no permite borrar la cuenta de otro usuario")
+    void eliminarUsuario_otroUsuario_deberiaRetornar404() throws Exception {
+
+        var usuario1 = new fabio.dev.url_shortener.modelos.Usuario();
+        usuario1.setEmail("duenio@test.com");
+        usuario1.setPassword(passwordEncoder.encode("Test1234!"));
+        usuario1.setRole("ROLE_USER");
+        usuario1.setEnabled(true);
+        usuario1 = usuarioRepositorio.save(usuario1);
+
+        var usuario2 = new fabio.dev.url_shortener.modelos.Usuario();
+        usuario2.setEmail("otro@test.com");
+        usuario2.setPassword(passwordEncoder.encode("Test1234!"));
+        usuario2.setRole("ROLE_USER");
+        usuario2.setEnabled(true);
+        usuario2 = usuarioRepositorio.save(usuario2);
+
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete("/usuarios/" + usuario2.getId() + "/")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(usuario1.getEmail()).roles("USER"))
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf()))
+                .andExpect(status().isNotFound());
+
+        assertTrue(usuarioRepositorio.existsById(usuario2.getId()));
+    }
 }
