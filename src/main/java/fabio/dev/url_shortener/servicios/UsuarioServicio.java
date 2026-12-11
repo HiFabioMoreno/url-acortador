@@ -1,5 +1,6 @@
 package fabio.dev.url_shortener.servicios;
 
+import fabio.dev.url_shortener.dtos.ActualizarUsuarioSolicitud;
 import fabio.dev.url_shortener.dtos.UsuarioRespuesta;
 import fabio.dev.url_shortener.modelos.Usuario;
 import fabio.dev.url_shortener.repositorios.UrlRepositorio;
@@ -57,6 +58,53 @@ public class UsuarioServicio {
 
         return usuarioRepositorio.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+    }
+
+    @Transactional
+    public UsuarioRespuesta actualizarUsuario(Long id, ActualizarUsuarioSolicitud solicitud, String emailAutenticado) {
+
+        log.info("Actualizando usuario con id: {}", id);
+
+        if (solicitud == null || (solicitud.email() == null && solicitud.password() == null)) {
+            throw new IllegalArgumentException("Debe proporcionar al menos un campo para actualizar");
+        }
+
+        Usuario usuario = comprobarUsuario(emailAutenticado);
+
+        if (!usuario.getId().equals(id)) {
+            throw new EntityNotFoundException("Usuario no encontrado");
+        }
+
+        if (solicitud.email() != null) {
+
+            String nuevoEmail = solicitud.email().trim().toLowerCase();
+
+            if (nuevoEmail.isBlank()) {
+                throw new IllegalArgumentException("El email no puede estar vacío");
+            }
+            if (!nuevoEmail.equals(usuario.getEmail()) && usuarioRepositorio.existsByEmail(nuevoEmail)) {
+                throw new IllegalArgumentException("El email ya existe");
+            }
+            usuario.setEmail(nuevoEmail);
+        }
+
+        if (solicitud.password() != null) {
+            if (solicitud.password().isBlank()) {
+                throw new IllegalArgumentException("La contraseña no puede estar vacía");
+            }
+            usuario.setPassword(passwordEncoder.encode(solicitud.password()));
+        }
+
+        Usuario actualizado = usuarioRepositorio.save(usuario);
+
+        log.info("Usuario actualizado exitosamente");
+
+        return new UsuarioRespuesta(
+                actualizado.getId(),
+                actualizado.getEmail(),
+                actualizado.getRole(),
+                actualizado.getEnabled()
+        );
     }
 
     @Transactional

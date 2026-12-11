@@ -115,4 +115,59 @@ class UsuarioServicioIntegracionTests {
         assertFalse(usuarioRepositorio.existsById(usuarioId));
         assertTrue(urlRepositorio.findAll().stream().noneMatch(u -> u.getUsuario().getId().equals(usuarioId)));
     }
+
+    @Test
+    @DisplayName("Actualizar usuario propio persiste nuevo email y contraseña codificada")
+    void actualizarUsuarioPropio_deberiaPersistirCambios() {
+
+        String email = "actualizar@test.com";
+        Usuario usuario = new Usuario();
+        usuario.setEmail(email);
+        usuario.setPassword(passwordEncoder.encode("Test1234!"));
+        usuario.setRole("ROLE_USER");
+        usuario.setEnabled(true);
+        usuario = usuarioRepositorio.saveAndFlush(usuario);
+
+        UsuarioRespuesta respuesta = usuarioServicio.actualizarUsuario(
+                usuario.getId(),
+                new fabio.dev.url_shortener.dtos.ActualizarUsuarioSolicitud("nuevo-email@test.com", "Nueva1234!"),
+                email
+        );
+
+        assertEquals(usuario.getId(), respuesta.id());
+        assertEquals("nuevo-email@test.com", respuesta.email());
+        assertEquals("ROLE_USER", respuesta.role());
+        assertTrue(respuesta.enabled());
+
+        Usuario guardado = usuarioRepositorio.findById(usuario.getId()).orElseThrow();
+        assertEquals("nuevo-email@test.com", guardado.getEmail());
+        assertTrue(passwordEncoder.matches("Nueva1234!", guardado.getPassword()));
+    }
+
+    @Test
+    @DisplayName("Actualizar usuario con email duplicado no modifica el usuario")
+    void actualizarUsuarioConEmailDuplicado_noDeberiaPersistir() {
+
+        Usuario existente = new Usuario();
+        existente.setEmail("existente@test.com");
+        existente.setPassword(passwordEncoder.encode("Test1234!"));
+        existente.setRole("ROLE_USER");
+        existente.setEnabled(true);
+        usuarioRepositorio.saveAndFlush(existente);
+
+        Usuario usuario = new Usuario();
+        usuario.setEmail("owner@test.com");
+        usuario.setPassword(passwordEncoder.encode("Test1234!"));
+        usuario.setRole("ROLE_USER");
+        usuario.setEnabled(true);
+        usuario = usuarioRepositorio.saveAndFlush(usuario);
+
+        Long id = usuario.getId();
+        assertThrows(IllegalArgumentException.class,
+                () -> usuarioServicio.actualizarUsuario(id, new fabio.dev.url_shortener.dtos.ActualizarUsuarioSolicitud("existente@test.com", null), "owner@test.com"));
+
+        Usuario guardado = usuarioRepositorio.findById(id).orElseThrow();
+        assertEquals("owner@test.com", guardado.getEmail());
+    }
+
 }

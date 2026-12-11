@@ -1,5 +1,6 @@
 package fabio.dev.url_shortener;
 
+import fabio.dev.url_shortener.dtos.ActualizarUsuarioSolicitud;
 import fabio.dev.url_shortener.dtos.UsuarioRespuesta;
 import fabio.dev.url_shortener.modelos.Usuario;
 import fabio.dev.url_shortener.repositorios.UrlRepositorio;
@@ -119,5 +120,89 @@ class UsuarioServicioTests {
         assertEquals("Usuario no encontrado", error.getMessage());
         verify(urlRepositorio, never()).deleteByUsuario_Id(anyLong());
         verify(usuarioRepositorio, never()).deleteById(anyLong());
+    }
+
+    @Test
+    @DisplayName("Deberia actualizar email y password del usuario autenticado y retornar DTO")
+    void deberiaActualizarUsuarioPropio() {
+
+        Usuario usuario = new Usuario();
+        usuario.setId(1L);
+        usuario.setEmail(EMAIL);
+        usuario.setPassword(PASSWORD_ENCODED);
+        usuario.setRole("ROLE_USER");
+        usuario.setEnabled(true);
+
+        when(usuarioRepositorio.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
+        when(usuarioRepositorio.existsByEmail("nuevo@gmail.com")).thenReturn(false);
+        when(passwordEncoder.encode("Nueva1234!")).thenReturn("$2a$10$nuevoHash");
+        when(usuarioRepositorio.save(any(Usuario.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        UsuarioRespuesta respuesta = usuarioServicio.actualizarUsuario(
+                1L,
+                new ActualizarUsuarioSolicitud("nuevo@gmail.com", "Nueva1234!"),
+                EMAIL
+        );
+
+        assertEquals(1L, respuesta.id());
+        assertEquals("nuevo@gmail.com", respuesta.email());
+        assertEquals("ROLE_USER", respuesta.role());
+        assertTrue(respuesta.enabled());
+
+        ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
+        verify(usuarioRepositorio).save(captor.capture());
+        Usuario guardado = captor.getValue();
+        assertEquals("nuevo@gmail.com", guardado.getEmail());
+        assertEquals("$2a$10$nuevoHash", guardado.getPassword());
+        assertNotEquals("Nueva1234!", guardado.getPassword());
+    }
+
+    @Test
+    @DisplayName("No deberia actualizar usuario si el email ya existe")
+    void noDeberiaActualizarUsuarioConEmailDuplicado() {
+
+        Usuario usuario = new Usuario();
+        usuario.setId(1L);
+        usuario.setEmail(EMAIL);
+        usuario.setPassword(PASSWORD_ENCODED);
+        usuario.setRole("ROLE_USER");
+        usuario.setEnabled(true);
+
+        when(usuarioRepositorio.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
+        when(usuarioRepositorio.existsByEmail("ocupado@gmail.com")).thenReturn(true);
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> usuarioServicio.actualizarUsuario(1L, new ActualizarUsuarioSolicitud("ocupado@gmail.com", null), EMAIL));
+
+        assertEquals("El email ya existe", error.getMessage());
+        verify(usuarioRepositorio, never()).save(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("No deberia actualizar usuario ajeno")
+    void noDeberiaActualizarUsuarioAjeno() {
+
+        Usuario usuario = new Usuario();
+        usuario.setId(1L);
+        usuario.setEmail(EMAIL);
+        when(usuarioRepositorio.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
+
+        EntityNotFoundException error = assertThrows(EntityNotFoundException.class,
+                () -> usuarioServicio.actualizarUsuario(2L, new ActualizarUsuarioSolicitud("nuevo@gmail.com", null), EMAIL));
+
+        assertEquals("Usuario no encontrado", error.getMessage());
+        verify(usuarioRepositorio, never()).save(any(Usuario.class));
+    }
+
+    @Test
+    @DisplayName("No deberia actualizar usuario sin campos")
+    void noDeberiaActualizarUsuarioSinCampos() {
+
+        IllegalArgumentException error = assertThrows(IllegalArgumentException.class,
+                () -> usuarioServicio.actualizarUsuario(1L, new ActualizarUsuarioSolicitud(null, null), EMAIL));
+
+        assertEquals("Debe proporcionar al menos un campo para actualizar", error.getMessage());
+        verifyNoInteractions(usuarioRepositorio);
+        verifyNoInteractions(passwordEncoder);
     }
 }
