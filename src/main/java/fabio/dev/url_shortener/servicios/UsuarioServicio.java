@@ -1,6 +1,7 @@
 package fabio.dev.url_shortener.servicios;
 
 import fabio.dev.url_shortener.dtos.ActualizarUsuarioSolicitud;
+import fabio.dev.url_shortener.dtos.UsuarioPerfilRespuesta;
 import fabio.dev.url_shortener.dtos.UsuarioRespuesta;
 import fabio.dev.url_shortener.modelos.Usuario;
 import fabio.dev.url_shortener.repositorios.UrlRepositorio;
@@ -58,6 +59,12 @@ public class UsuarioServicio {
 
         return usuarioRepositorio.findByEmail(email)
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
+    }
+
+    public UsuarioPerfilRespuesta obtenerUsuarioActual(String email) {
+        log.info("Obteniendo informacion del usuario autenticado");
+        Usuario usuario = comprobarUsuario(email);
+        return new UsuarioPerfilRespuesta(usuario.getEmail(), usuario.getPassword());
     }
 
     @Transactional

@@ -3,6 +3,7 @@ package fabio.dev.url_shortener;
 import fabio.dev.url_shortener.config.SecurityConfig;
 import fabio.dev.url_shortener.controladores.UsuarioControlador;
 import fabio.dev.url_shortener.dtos.ActualizarUsuarioSolicitud;
+import fabio.dev.url_shortener.dtos.UsuarioPerfilRespuesta;
 import fabio.dev.url_shortener.dtos.UsuarioRespuesta;
 import fabio.dev.url_shortener.servicios.UsuarioServicio;
 import org.junit.jupiter.api.DisplayName;
@@ -20,6 +21,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -80,6 +82,30 @@ class UsuarioControladorTests {
 
         mockMvc.perform(delete("/usuarios/1/")
                         .with(csrf()))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    @DisplayName("Obtener usuario autenticado debe retornar su email y password")
+    void obtenerUsuarioActual_autenticado_deberiaRetornarPerfil() throws Exception {
+
+        when(usuarioServicio.obtenerUsuarioActual("user@test.com"))
+                .thenReturn(new UsuarioPerfilRespuesta("user@test.com", "$2a$10$hash"));
+
+        mockMvc.perform(get("/usuarios/me/")
+                        .with(user("user@test.com").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("user@test.com"))
+                .andExpect(jsonPath("$.password").value("$2a$10$hash"));
+
+        verify(usuarioServicio).obtenerUsuarioActual("user@test.com");
+    }
+
+    @Test
+    @DisplayName("Obtener usuario sin autenticacion debe retornar 401")
+    void obtenerUsuarioActual_sinAutenticacion_deberiaRetornar401() throws Exception {
+
+        mockMvc.perform(get("/usuarios/me/"))
                 .andExpect(status().isUnauthorized());
     }
 
