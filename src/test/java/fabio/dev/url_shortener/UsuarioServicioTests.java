@@ -1,6 +1,7 @@
 package fabio.dev.url_shortener;
 
 import fabio.dev.url_shortener.dtos.ActualizarUsuarioSolicitud;
+import fabio.dev.url_shortener.dtos.UsuarioPerfilRespuesta;
 import fabio.dev.url_shortener.dtos.UsuarioRespuesta;
 import fabio.dev.url_shortener.modelos.Usuario;
 import fabio.dev.url_shortener.repositorios.UrlRepositorio;
@@ -72,6 +73,26 @@ class UsuarioServicioTests {
         assertNotEquals(PASSWORD, guardado.getPassword());
 
         verify(passwordEncoder).encode(PASSWORD);
+    }
+
+    @Test
+    @DisplayName("Deberia obtener el perfil del usuario autenticado como DTO")
+    void deberiaObtenerUsuarioActual() {
+
+        Usuario usuario = new Usuario();
+        usuario.setId(1L);
+        usuario.setEmail(EMAIL);
+        usuario.setPassword(PASSWORD_ENCODED);
+        usuario.setRole("ROLE_USER");
+        usuario.setEnabled(true);
+
+        when(usuarioRepositorio.findByEmail(EMAIL)).thenReturn(Optional.of(usuario));
+
+        UsuarioPerfilRespuesta respuesta = usuarioServicio.obtenerUsuarioActual(EMAIL);
+
+        assertEquals(EMAIL, respuesta.email());
+        assertEquals(PASSWORD_ENCODED, respuesta.password());
+        assertEquals(2, UsuarioPerfilRespuesta.class.getRecordComponents().length);
     }
 
     @Test
