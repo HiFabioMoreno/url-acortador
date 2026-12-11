@@ -30,6 +30,7 @@ public class SecurityConfig {
             .authorizeHttpRequests(authorizeRequests -> authorizeRequests
                     .requestMatchers(HttpMethod.POST, "/registro/").permitAll()
                     .requestMatchers("/acortador/**").hasRole("USER")
+                    .requestMatchers("/usuarios/**").hasRole("USER")
                     .requestMatchers(HttpMethod.GET, "/{slug}/").permitAll()
                     .anyRequest().denyAll()
             )

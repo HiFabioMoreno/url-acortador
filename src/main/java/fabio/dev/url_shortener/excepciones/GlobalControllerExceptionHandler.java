@@ -164,6 +164,27 @@ public class GlobalControllerExceptionHandler {
         return ResponseEntity.status(status).body(error);
     }
 
+    @ExceptionHandler(IllegalArgumentException.class)
+    public ResponseEntity<ErrorRespuesta> handleIllegalArgumentException(IllegalArgumentException ex) {
+        log.warn("Argumento invalido: {}", ex.getMessage());
+
+        boolean conflicto = ex.getMessage() != null && ex.getMessage().toLowerCase().contains("ya existe");
+        HttpStatus status = conflicto ? HttpStatus.CONFLICT : HttpStatus.BAD_REQUEST;
+        ErrorCodes errorCode = conflicto ? ErrorCodes.URL_DUPLICADA : ErrorCodes.VALIDACION_FALLIDA;
+
+        ErrorRespuesta error = ErrorRespuesta.builder()
+                .timestamp(LocalDateTime.now())
+                .status(status.value())
+                .error(status.getReasonPhrase())
+                .errorCode(String.valueOf(errorCode))
+                .mensaje(ex.getMessage())
+                .mensajeDesarrollador(ex.getMessage())
+                .path(request.getRequestId())
+                .build();
+
+        return ResponseEntity.status(status).body(error);
+    }
+
     @ExceptionHandler(DataIntegrityViolationException.class)
     public ResponseEntity<ErrorRespuesta> handleDataIntegrityViolationException(DataIntegrityViolationException ex) {
         log.warn("Violacion de integridad de datos: {}", ex.getMessage());
