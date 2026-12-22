@@ -34,6 +34,16 @@
       "value": ""
     },
     {
+      "key": "nuevoEmail",
+      "value": "",
+      "description": "Nuevo correo a usar en el request de actualizacion de perfil."
+    },
+    {
+      "key": "userId",
+      "value": "",
+      "description": "Id del usuario autenticado, obtenido desde GET /usuarios/me."
+    },
+    {
       "key": "urlId",
       "value": ""
     },
@@ -224,6 +234,98 @@
             "method": "GET",
             "header": [],
             "url": "{{baseUrl}}/acortador/"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Perfil de usuario",
+      "description": "Ejemplos independientes: ejecuta solo uno por sesion. PATCH cambia el email y DELETE elimina la cuenta; despues de cualquiera de ellos hay que autenticarse de nuevo.",
+      "item": [
+        {
+          "name": "Obtener perfil autenticado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Perfil 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Perfil del usuario autenticado', function () {",
+                  "  pm.expect(body.id).to.be.a('number');",
+                  "  pm.expect(body.email).to.eql(pm.collectionVariables.get('loginEmail'));",
+                  "  pm.expect(body.role).to.eql('ROLE_USER');",
+                  "  pm.expect(body.enabled).to.be.true;",
+                  "  pm.expect(body.password).to.be.undefined;",
+                  "});",
+                  "pm.collectionVariables.set('userId', body.id);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{baseUrl}}/usuarios/me"
+          }
+        },
+        {
+          "name": "Actualizar email del usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Actualizacion 200', function () { pm.response.to.have.status(200); });",
+                  "const body = pm.response.json();",
+                  "pm.test('Email actualizado', function () { pm.expect(body.email).to.eql(pm.collectionVariables.get('nuevoEmail')); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{nuevoEmail}}\"\n}"
+            },
+            "url": "{{baseUrl}}/usuarios/{{userId}}/"
+          }
+        },
+        {
+          "name": "Eliminar cuenta de prueba",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Eliminacion 204', function () { pm.response.to.have.status(204); });"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "X-CSRF-TOKEN",
+                "value": "{{csrfToken}}"
+              }
+            ],
+            "url": "{{baseUrl}}/usuarios/{{userId}}/"
           }
         }
       ]

@@ -20,6 +20,7 @@ import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -52,6 +53,32 @@ class UsuarioControladorTests {
                 .andExpect(jsonPath("$.enabled").value(true));
 
         verify(usuarioServicio).registrarUsuario("nuevo@test.com", "Test1234!");
+    }
+
+    @Test
+    @DisplayName("Obtener el perfil autenticado debe retornar los datos del usuario")
+    void obtenerPerfil_autenticado_deberiaRetornar200() throws Exception {
+
+        when(usuarioServicio.obtenerPerfil("user@test.com"))
+                .thenReturn(new UsuarioRespuesta(1L, "user@test.com", "ROLE_USER", true));
+
+        mockMvc.perform(get("/usuarios/me")
+                        .with(user("user@test.com").roles("USER")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(1))
+                .andExpect(jsonPath("$.email").value("user@test.com"))
+                .andExpect(jsonPath("$.role").value("ROLE_USER"))
+                .andExpect(jsonPath("$.enabled").value(true));
+
+        verify(usuarioServicio).obtenerPerfil("user@test.com");
+    }
+
+    @Test
+    @DisplayName("Obtener el perfil sin autenticacion debe retornar 401")
+    void obtenerPerfil_sinAutenticacion_deberiaRetornar401() throws Exception {
+
+        mockMvc.perform(get("/usuarios/me"))
+                .andExpect(status().isUnauthorized());
     }
 
     @Test

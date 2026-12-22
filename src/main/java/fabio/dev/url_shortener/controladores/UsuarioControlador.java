@@ -10,6 +10,7 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,6 +30,12 @@ public class UsuarioControlador {
     @PostMapping("/registro/")
     public UsuarioRespuesta crearUsuario(String email, String password) {
         return this.usuarioServicio.registrarUsuario(email, password);
+    }
+
+    @GetMapping("/usuarios/me")
+    @PreAuthorize("hasRole('USER')")
+    public ResponseEntity<UsuarioRespuesta> obtenerPerfil(Authentication authentication) {
+        return ResponseEntity.ok(usuarioServicio.obtenerPerfil(authentication.getName()));
     }
 
     @PatchMapping("/usuarios/{id}/")
