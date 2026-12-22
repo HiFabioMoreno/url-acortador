@@ -16,11 +16,15 @@ public interface UrlRepositorio extends JpaRepository<Url,Integer> {
     Optional<Url> findBySlug(String slug);
 
     @Modifying
-    @Query("UPDATE Url u SET u.clicks = u.clicks + 1 WHERE u.slug = ?1")
+    @Query("UPDATE Url u SET u.clicks = u.clicks + 1 WHERE u.slug = :slug")
     int incrementarClicks(@Param("slug")String slug);
 
     Slice<Url> findAllByUsuario_Id(Long usuarioId, Pageable pageable);
 
     Optional<Url> findByIdAndUsuario_Id(Integer id, Long usuarioId);
+
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("DELETE FROM Url u WHERE u.usuario.id = :usuarioId")
+    void deleteByUsuario_Id(@Param("usuarioId") Long usuarioId);
 
 }
