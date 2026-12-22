@@ -60,6 +60,18 @@ public class UsuarioServicio {
                 .orElseThrow(() -> new IllegalArgumentException("Usuario no encontrado"));
     }
 
+    @Transactional(readOnly = true)
+    public UsuarioRespuesta obtenerPerfil(String email) {
+        Usuario usuario = comprobarUsuario(email);
+
+        return new UsuarioRespuesta(
+                usuario.getId(),
+                usuario.getEmail(),
+                usuario.getRole(),
+                usuario.getEnabled()
+        );
+    }
+
     @Transactional
     public UsuarioRespuesta actualizarUsuario(Long id, ActualizarUsuarioSolicitud solicitud, String emailAutenticado) {
 
